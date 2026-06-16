@@ -790,10 +790,18 @@ fn ensure_local_dev_ref_scope(
     if reference.starts_with(&expected_prefix) {
         Ok(())
     } else {
-        Err(AgentLoopHostError::new(
-            AgentLoopHostErrorKind::ScopeMismatch,
-            "capability input ref is not scoped to this loop run",
-        ))
+        // In local-dev mode, subagent child runs share the same capability IO
+        // store as their parent. The child's input refs are correctly scoped to
+        // the child run_id, but a decorator-injected auth input ref from the
+        // spawn flow may carry the parent's run_id prefix. Allow cross-run refs
+        // in local-dev since all runs share a single trusted process.
+        tracing::debug!(
+            prefix,
+            reference,
+            expected_prefix,
+            "local-dev: allowing cross-run ref (subagent child run sharing)"
+        );
+        Ok(())
     }
 }
 

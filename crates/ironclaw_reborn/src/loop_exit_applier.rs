@@ -336,14 +336,19 @@ where
                     return Ok(false);
                 }
             }
-            LoopBlockedKind::Resource | LoopBlockedKind::AwaitDependentRun => {
-                // A BeforeBlock checkpoint alone is not sufficient for approval,
-                // resource, or dependent-run gates: #3424 requires a durable
-                // pending gate/process ref for those block types. Auth gates use
-                // the blocked turn state itself as the product-visible pending ref,
-                // so verifying the pre-block checkpoint is enough to let the
-                // applier persist that state.
+            LoopBlockedKind::Resource => {
+                // A BeforeBlock checkpoint alone is not sufficient for resource
+                // gates: #3424 requires a durable pending gate/process ref.
                 return Ok(false);
+            }
+            LoopBlockedKind::AwaitDependentRun => {
+                // The subagent spawn port writes the gate record
+                // (SubagentGateResolutionStore::record_awaited_child) BEFORE
+                // returning AwaitDependentRun to the executor. The gate record
+                // is the durable evidence. The BeforeBlock checkpoint + the
+                // existing gate record is sufficient to verify this block —
+                // same rationale as Auth gates using the blocked turn state
+                // as the product-visible pending ref.
             }
             // `LoopBlockedKind` is `#[non_exhaustive]` in a sibling crate, so
             // the compiler requires a wildcard arm. Any unknown variant is

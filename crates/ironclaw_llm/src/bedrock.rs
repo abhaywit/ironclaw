@@ -26,6 +26,7 @@ use crate::provider::{
     CompletionRequest, CompletionResponse, FinishReason, LlmProvider, ModelMetadata, ToolCall,
     ToolCompletionRequest, ToolCompletionResponse, ToolDefinition,
 };
+use crate::tool_schema::{ToolSchemaPolicy, shape_tool_schema};
 
 /// AWS Bedrock provider using the native Converse API.
 pub(crate) struct BedrockProvider {
@@ -511,10 +512,17 @@ fn build_tool_config(
     let bedrock_tools: Vec<Tool> = tools
         .iter()
         .map(|td| {
-            let input_schema = ToolInputSchema::Json(json_to_document(&td.parameters));
+            // Normalize the schema to strip oneOf/anyOf/allOf that Bedrock
+            // Converse does not support at the top level. Uses FlattenOnly
+            // (same policy as NearAI) so optional fields stay optional rather
+            // than being forced into required-nullable strict mode.
+            let mut description = td.description.clone();
+            let normalized_params =
+                shape_tool_schema(ToolSchemaPolicy::FlattenOnly, &td.parameters, &mut description);
+            let input_schema = ToolInputSchema::Json(json_to_document(&normalized_params));
             let spec = ToolSpecification::builder()
                 .name(&td.name)
-                .description(&td.description)
+                .description(&description)
                 .input_schema(input_schema)
                 .build()
                 .map_err(|e| LlmError::RequestFailed {

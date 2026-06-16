@@ -16,7 +16,11 @@ publish = false
 dist = false
 
 [features]
-default = ["root-llm-provider"]
+default = ["root-llm-provider", "libsql"]
+# Enable persistent filesystem-backed turn state, thread store, and resource
+# governor. Without this, the runtime uses InMemoryTurnStateStore which cannot
+# survive across agentic loop iterations (tool calls fail on iteration 2+).
+libsql = ["ironclaw_reborn_composition/libsql"]
 # Wire a real LLM provider into the assembled runtime. Mirrors the same
 # `root-llm-provider` feature on `ironclaw_reborn_composition` /
 # `ironclaw_reborn`, so building without it produces a CLI binary that

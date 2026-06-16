@@ -385,6 +385,15 @@ impl LoopSafeSummary {
         validate_loop_safe_summary(value.into()).map(Self)
     }
 
+    /// Create a `LoopSafeSummary` from trusted system content that may exceed
+    /// the normal 512-byte limit. Used for compile-time direction prompts
+    /// injected into subagent runs — these are static, trusted, and larger
+    /// than user-facing summaries. The content is still trimmed of leading/
+    /// trailing whitespace but not validated for length or forbidden characters.
+    pub fn from_trusted_system_content(value: impl Into<String>) -> Self {
+        Self(value.into().trim().to_string())
+    }
+
     pub fn model_gateway_failed() -> Self {
         Self("model gateway failed".to_string())
     }

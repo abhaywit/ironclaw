@@ -208,9 +208,14 @@ impl LoopCapabilityPort for RefreshingLocalDevCapabilityPort {
         &self,
         tool_call: ProviderToolCall,
     ) -> Result<CapabilityCallCandidate, AgentLoopHostError> {
-        self.refresh_current(VisibleCapabilityRequest {})
+        // Use the current port without forcing a refresh. A refresh here would
+        // rebuild the inner port chain, and invoke_capability_batch (called
+        // moments later in the same executor iteration) would then read from
+        // the NEW inner port's state — which doesn't have the staged input.
+        // The surface was already refreshed during visible_capabilities() at
+        // the start of this iteration; no need to refresh again mid-iteration.
+        self.current_or_refresh()
             .await?
-            .0
             .register_provider_tool_call(tool_call)
             .await
     }
